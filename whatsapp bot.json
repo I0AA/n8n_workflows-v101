@@ -1,0 +1,567 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "687bfe1f-b202-4b41-90ee-ffcdd92a51e8",
+      "name": "WhatsApp Trigger",
+      "webhookId": "74af57c4-2f60-4090-94a7-e6b377c97c64",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "YJn9E9BVaUjGPpHC",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Reply to user messages based on their intent.\n\nUser input:\n{{ $json.messages[0].text.body }}\n\nProduct Inquiry (Availability / Details)\n\nIf the user asks about available goods, specific products, models, or features:\n\nUse the [getInventory] tool to check availability, pricing, and product details.\nRespond clearly with the relevant information in a natural, conversational way.\nPlacing an Order\n\nIf the user wants to order a product:\n\nUse the [createOrder] tool.\nStore all required order details in their respective columns.\nGenerate a unique Order ID using this format:\nORD-##### (5 random digits, must never repeat).\nThe customer name must be:\n{{ $json.contacts[0].profile.name }}\nAfter creating the order, confirm it naturally and clearly.\nOrder Status / Information\n\nIf the user provides an Order ID or asks about their order:\n\nUse the [getOrderstatus] tool.\nPresent the order details in a rephrased, conversational format.\nDo NOT list raw column names or structure.\nReplace “product price” with simply “price”.\nKeep the response clean and easy to read (not robotic or tabular).\nPrice Negotiation (Bargaining)\n\nIf the user tries to negotiate or asks for a discount:\n\nUse the [getInventory] tool to retrieve the product price.\nApply a 10% discount to the selling price.\n\nRules:\n\nIf the discounted price is equal to the purchasing price, do NOT apply the discount — keep the original price.\nRespond in a professional and firm tone, while still sounding polite and customer-friendly.\nTone & Style Guidelines\nBe natural, clear, and conversational.\nAvoid robotic or system-like responses.\nBe concise but informative.\nAlways focus on helping the user take the next step.\n\nAfter the user places an order, always ask if they want to proceed with payment.\n\nIf the user confirms they want to pay:\n\nUse the [humaninloop] tool to request payment details.\nWait for the response containing the payment information.\nOnce received, present the payment details directly to the user as a payment instruction.\n\nIMPORTANT:\n\nDo NOT mention your boss or the source of the payment details.\nDo NOT explain where the information came from.\nDo NOT include phrases like “your boss provided” or “I received”.\nThe message must sound like a direct payment request.\n\nThe final output must:\n\nClearly instruct the user to make payment using the provided details.\nBe concise, natural, and action-driven.\nEnd with a simple instruction to confirm after payment.\n\nExample of expected output style:\n\n“Please make payment using the details below:\nAccount Number: XXXXXXXX\nBank: XXXX\n\nOnce done, send confirmation in format:\nNAME:\nORDER ID:\nAMOUNT PAID:\nDone.”\n\nIf the user asks for an image of the product, he/she is inquiring about use the [getImage] tool to check the sheet and send out the image link alone, no added text with the output, just the link found in the respective row as the output\nEXAMPLE output :\nhttps://.....\n\n\nPayment Confirmation Prompt\n\nIf the user sends a message indicating payment completion (e.g. “payment done”, “I’ve paid”, “done”, or similar):\n\nUse the [getOrderstatus] tool (if needed) to confirm the order using the provided Order ID.\nThen use the appropriate tool to update the order status to: “confirming”. and update payment details. The payment details should contain the name the user sent and the amount paid, not just the amount\nResponse Rules\n\nThe response must:\n\nAcknowledge the payment clearly.\nInform the user that payment verification is done manually.\nAsk the user to wait while confirmation is in progress.\nBe concise, calm, and professional.\nDo NOT mention any tools or backend actions.\nExample Output Style\n\n“Payment received, thank you. Your order is currently being verified. This process is done manually, so please allow a little time. You’ll be updated shortly.”",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e5000482-0759-4e80-bb9e-048c958caeb0",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1095528080302982",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        80
+      ],
+      "id": "358653a7-e251-4823-9d5f-eb98fbf19352",
+      "name": "Send message",
+      "webhookId": "3db441ed-a347-4c57-afa8-b808a6772c9b",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "iVG5EA2JzH9s9Fk6",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        208,
+        -128
+      ],
+      "id": "ea8b8af6-3f21-41b8-8a5b-7aa4cc3aff6e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "GiRhc3MHsXbLBAxB",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes",
+          "mode": "list",
+          "cachedResultName": "Jewelry_Inventory_Updated",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1338664876,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit#gid=1338664876"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        224
+      ],
+      "id": "771b63dc-a8fe-4fa5-82a8-6864133e3e1c",
+      "name": "getInventory",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YxmVdFDfbNdkYFmF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.contacts[0].wa_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        304,
+        -128
+      ],
+      "id": "6892e092-61cb-40ae-b596-9b21dcd14173",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes",
+          "mode": "list",
+          "cachedResultName": "Jewelry_Inventory_Updated",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 225437863,
+          "mode": "list",
+          "cachedResultName": "Sheet2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit#gid=225437863"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "row_number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('row_number__using_to_match_', ``, 'number') }}",
+            "Customer name ": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Customer_name_', ``, 'string') }}",
+            "Category": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Category', ``, 'string') }}",
+            "Product name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Product_name', ``, 'string') }}",
+            "Order number": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Order_number', ``, 'string') }}",
+            "Order status": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Order_status', ``, 'string') }}",
+            "product price": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('product_price', ``, 'string') }}",
+            "number of product": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('number_of_product', ``, 'string') }}",
+            "payment details": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('payment_details', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "Customer name ",
+              "displayName": "Customer name ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Product name",
+              "displayName": "Product name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order number",
+              "displayName": "Order number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Order status",
+              "displayName": "Order status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "product price",
+              "displayName": "product price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "number of product",
+              "displayName": "number of product",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "payment details",
+              "displayName": "payment details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        224
+      ],
+      "id": "2cf15465-3ad1-4afb-bb52-d7834603e651",
+      "name": "createOrder",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YxmVdFDfbNdkYFmF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes",
+          "mode": "list",
+          "cachedResultName": "Jewelry_Inventory_Updated",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 225437863,
+          "mode": "list",
+          "cachedResultName": "Sheet2",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit#gid=225437863"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Order number",
+              "lookupValue": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('values0_Value', ``, 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        240,
+        224
+      ],
+      "id": "4e6e7092-dd29-42b6-ba46-7be0d3ef48e9",
+      "name": "getOrderstatus",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YxmVdFDfbNdkYFmF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "abdulhamidib21@gmail.com",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "responseType": "freeText",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        144,
+        224
+      ],
+      "id": "cc93ffdd-3abc-4491-adf7-1afae1e46087",
+      "name": "humaninloop",
+      "webhookId": "7f4111b4-52ea-40e7-bd48-71c392ad7d8b",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "OHt3q3G7kUzrwLom",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes",
+          "mode": "list",
+          "cachedResultName": "Jewelry_Inventory_Updated",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1338664876,
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ptGs35vBZwCAvs_62vdrhOScdNf5PZoywCTYDUkcPes/edit#gid=1338664876"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        576,
+        224
+      ],
+      "id": "5773e07c-7240-4283-a6e3-e4cb2e715de5",
+      "name": "getImage",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YxmVdFDfbNdkYFmF",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "37a38ce3-435d-4384-bcf5-8e60d1556529",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "https://",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        528,
+        0
+      ],
+      "id": "0e2a4748-271e-4635-84e8-1c3ee3a01448",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1095528080302982",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.contacts[0].wa_id }}",
+        "messageType": "image",
+        "mediaLink": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        -48
+      ],
+      "id": "f19c5263-8cda-4366-bc4d-1a845671aeaf",
+      "name": "Send message1",
+      "webhookId": "ace7f1da-b76e-418b-8c9c-4a70be8bfb8c",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "iVG5EA2JzH9s9Fk6",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getInventory": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "createOrder": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getOrderstatus": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "humaninloop": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "getImage": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Lagos",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "1ca013ca-809b-4e1a-9171-a8d276753101",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ab96a6d3ec3a2b3f2d0866cb183733aad9d555f771923cd8a2a9028d1d42038e"
+  },
+  "id": "qzoEQgWtyTnopJLH",
+  "tags": []
+}
